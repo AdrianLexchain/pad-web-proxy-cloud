@@ -57,6 +57,28 @@ Conexiunea refuzată eșuează imediat (fără așteptare), circuitul se deschid
 {"ts": "2026-12-14T09:05:22.603Z", "level": "WARNING", "component": "proxy", "event": "upstream_health_changed", "node": "dw2", "healthy": true, "circuit": "half_open"}
 ```
 
+## Aceleași scenarii în GitHub Actions (stiva Docker Compose completă)
+
+Jobul `e2e` din `.github/workflows/ci.yml` rulează la fiecare push: construiește imaginile, pornește stiva (3 DW, PostgreSQL, Redis, proxy), rulează testele de integrare, încărcarea și două scenarii de eșec, apoi publică rezultatele ca artefact `e2e-results`. Valorile de mai jos sunt din rularea [49252560657](https://github.com/AdrianLexchain/pad-web-proxy-cloud/actions/runs/49252560657) (commit `50d7072`), copiate în `docs/evidence/ci/`. Runner-ul GitHub (VM Linux partajat, 4 vCPU) rulează și clientul de încărcare, deci latențele absolute sunt mai mari decât local.
+
+| Încărcare, 15 s, 20 clienți | Cereri | Debit | p50 | p95 | p99 | Erori |
+|---|---|---|---|---|---|---|
+| cu cache Redis | 50 350 | 3 357/s | 5,6 ms | 7,7 ms | 14,4 ms | 0 % |
+| fără cache | 22 251 | 1 484/s | 12,8 ms | 18,3 ms | 28,4 ms | 0 % |
+
+| Scenariu | Fază | Cereri | p50 | p95 | p99 | max | > 500 ms | Erori | Distribuție |
+|---|---|---|---|---|---|---|---|---|---|
+| dw2 lent (3 s) | bază | 15 157 | 12,8 ms | 16,1 ms | 23,5 ms | 37,6 ms | 0 | 0 % | 5 052 / 5 053 / 5 052 |
+| | eșec | 28 555 | 12,7 ms | 17,1 ms | 25,2 ms | 1 063 ms | 23 | 0 % | 14 275 / 4 / 14 276 |
+| | recuperare | 22 285 | 12,8 ms | 17,8 ms | 24,4 ms | 42,7 ms | 0 | 0 % | 8 429 / 5 428 / 8 428 |
+| dw2 oprit (`docker compose stop`) | bază | 14 778 | 12,9 ms | 17,1 ms | 28,4 ms | 40,2 ms | 0 | 0 % | 4 926 / 4 926 / 4 926 |
+| | eșec | 30 103 | 12,8 ms | 16,8 ms | 21,8 ms | 111,9 ms | 0 | 0 % | 14 947 / 209 / 14 947 |
+| | recuperare (`docker compose start`) | 29 697 | 13,0 ms | 17,0 ms | 21,2 ms | 29,2 ms | 0 | 0 % | 10 453 / 8 791 / 10 453 |
+
+Concluziile sunt aceleași ca local: nodul defect iese din rotație, p99 nu se modifică semnificativ, nicio cerere nu eșuează, iar după recuperare distribuția revine la o treime pe nod.
+
+Notă despre o corecție găsită în CI: prima rulare CI (înaintea commit-ului `50d7072`) a arătat p50 ≈ 43 ms fără cache pe Linux, față de 4 ms local pe macOS. Cauza: nodul DW scria antetele și corpul răspunsului în două apeluri, iar pe Linux algoritmul Nagle împreună cu ACK-ul întârziat amâna corpul cu ~40 ms. Handler-ul setează acum `TCP_NODELAY` (`disable_nagle_algorithm = True`), iar p50 a scăzut la 12,8 ms în CI. Măsurătorile locale de mai sus au fost făcute înaintea corecției; pe macOS efectul nu apărea.
+
 ## Garanția obținută
 - Citirile (GET) rămân disponibile și corecte cât timp cel puțin un nod DW și PostgreSQL funcționează; un nod lent sau căzut afectează cel mult cererile aflate deja pe el și o cerere de probă la 5 s, fiecare limitată la timeout (1 s) + retry, sub deadline-ul de 3 s.
 - Niciun retry nu este infinit: maxim 3 încercări, deadline 3 s, backoff cu jitter.

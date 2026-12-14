@@ -1,0 +1,355 @@
+{
+  "settings": {
+    "proxy": "http://localhost:8080",
+    "node_admin": "http://localhost:8082",
+    "mode": "slow",
+    "delay_ms": 3000,
+    "inject_cmd": "docker compose stop dw2",
+    "recover_cmd": "docker compose start dw2",
+    "baseline": 10.0,
+    "fault": 20.0,
+    "recovery": 20.0,
+    "concurrency": 20,
+    "max_id": 200,
+    "with_cache": false
+  },
+  "timeline": [
+    {
+      "phase": "baseline",
+      "atS": 0.0
+    },
+    {
+      "phase": "fault",
+      "atS": 10.02
+    },
+    {
+      "phase": "recovery",
+      "atS": 30.62
+    }
+  ],
+  "phases": {
+    "baseline": {
+      "requests": 14778,
+      "throughputRps": 1478.1,
+      "errorRatePct": 0.0,
+      "p50Ms": 12.9,
+      "p95Ms": 17.1,
+      "p99Ms": 28.4,
+      "maxMs": 40.2,
+      "over500Ms": 0,
+      "status": {
+        "200": 14778
+      },
+      "upstream": {
+        "dw1": 4926,
+        "dw2": 4926,
+        "dw3": 4926
+      },
+      "cache": {
+        "BYPASS": 14778
+      }
+    },
+    "fault": {
+      "requests": 30103,
+      "throughputRps": 1505.3,
+      "errorRatePct": 0.0,
+      "p50Ms": 12.8,
+      "p95Ms": 16.8,
+      "p99Ms": 21.8,
+      "maxMs": 111.9,
+      "over500Ms": 0,
+      "status": {
+        "200": 30103
+      },
+      "upstream": {
+        "dw1": 14947,
+        "dw2": 209,
+        "dw3": 14947
+      },
+      "cache": {
+        "BYPASS": 30103
+      }
+    },
+    "recovery": {
+      "requests": 29697,
+      "throughputRps": 1484.9,
+      "errorRatePct": 0.0,
+      "p50Ms": 13.0,
+      "p95Ms": 17.0,
+      "p99Ms": 21.2,
+      "maxMs": 29.2,
+      "over500Ms": 0,
+      "status": {
+        "200": 29697
+      },
+      "upstream": {
+        "dw1": 10453,
+        "dw2": 8791,
+        "dw3": 10453
+      },
+      "cache": {
+        "BYPASS": 29697
+      }
+    },
+    "recovered_tail": {
+      "requests": 14826,
+      "throughputRps": 1482.7,
+      "errorRatePct": 0.0,
+      "p50Ms": 13.0,
+      "p95Ms": 17.2,
+      "p99Ms": 21.6,
+      "maxMs": 29.2,
+      "over500Ms": 0,
+      "status": {
+        "200": 14826
+      },
+      "upstream": {
+        "dw1": 4942,
+        "dw2": 4942,
+        "dw3": 4942
+      },
+      "cache": {
+        "BYPASS": 14826
+      }
+    }
+  },
+  "windows": [
+    {
+      "fromS": 0.0,
+      "toS": 5.0,
+      "requests": 7332,
+      "p50Ms": 13.0,
+      "p95Ms": 17.4,
+      "p99Ms": 26.5,
+      "maxMs": 32.8,
+      "over500Ms": 0,
+      "errorRatePct": 0.0,
+      "upstream": {
+        "dw1": 2444,
+        "dw2": 2444,
+        "dw3": 2444
+      }
+    },
+    {
+      "fromS": 5.0,
+      "toS": 10.0,
+      "requests": 7446,
+      "p50Ms": 12.8,
+      "p95Ms": 16.6,
+      "p99Ms": 29.8,
+      "maxMs": 40.2,
+      "over500Ms": 0,
+      "errorRatePct": 0.0,
+      "upstream": {
+        "dw1": 2482,
+        "dw2": 2482,
+        "dw3": 2482
+      }
+    },
+    {
+      "fromS": 10.0,
+      "toS": 15.0,
+      "requests": 7453,
+      "p50Ms": 12.8,
+      "p95Ms": 17.4,
+      "p99Ms": 20.9,
+      "maxMs": 111.9,
+      "over500Ms": 0,
+      "errorRatePct": 0.0,
+      "upstream": {
+        "dw1": 3622,
+        "dw2": 209,
+        "dw3": 3622
+      }
+    },
+    {
+      "fromS": 15.0,
+      "toS": 20.0,
+      "requests": 7602,
+      "p50Ms": 12.7,
+      "p95Ms": 16.5,
+      "p99Ms": 21.0,
+      "maxMs": 27.2,
+      "over500Ms": 0,
+      "errorRatePct": 0.0,
+      "upstream": {
+        "dw1": 3801,
+        "dw3": 3801
+      }
+    },
+    {
+      "fromS": 20.0,
+      "toS": 25.0,
+      "requests": 7590,
+      "p50Ms": 12.7,
+      "p95Ms": 16.3,
+      "p99Ms": 21.8,
+      "maxMs": 30.6,
+      "over500Ms": 0,
+      "errorRatePct": 0.0,
+      "upstream": {
+        "dw1": 3795,
+        "dw3": 3795
+      }
+    },
+    {
+      "fromS": 25.0,
+      "toS": 30.0,
+      "requests": 7458,
+      "p50Ms": 12.8,
+      "p95Ms": 16.9,
+      "p99Ms": 23.7,
+      "maxMs": 33.4,
+      "over500Ms": 0,
+      "errorRatePct": 0.0,
+      "upstream": {
+        "dw1": 3729,
+        "dw3": 3729
+      }
+    },
+    {
+      "fromS": 30.0,
+      "toS": 35.0,
+      "requests": 7377,
+      "p50Ms": 13.0,
+      "p95Ms": 17.2,
+      "p99Ms": 20.5,
+      "maxMs": 28.4,
+      "over500Ms": 0,
+      "errorRatePct": 0.0,
+      "upstream": {
+        "dw1": 3013,
+        "dw2": 1351,
+        "dw3": 3013
+      }
+    },
+    {
+      "fromS": 35.0,
+      "toS": 40.0,
+      "requests": 7494,
+      "p50Ms": 12.9,
+      "p95Ms": 16.4,
+      "p99Ms": 20.0,
+      "maxMs": 28.4,
+      "over500Ms": 0,
+      "errorRatePct": 0.0,
+      "upstream": {
+        "dw1": 2498,
+        "dw2": 2498,
+        "dw3": 2498
+      }
+    },
+    {
+      "fromS": 40.0,
+      "toS": 45.0,
+      "requests": 7428,
+      "p50Ms": 13.0,
+      "p95Ms": 17.2,
+      "p99Ms": 21.6,
+      "maxMs": 28.2,
+      "over500Ms": 0,
+      "errorRatePct": 0.0,
+      "upstream": {
+        "dw1": 2476,
+        "dw2": 2475,
+        "dw3": 2477
+      }
+    },
+    {
+      "fromS": 45.0,
+      "toS": 50.0,
+      "requests": 7398,
+      "p50Ms": 13.0,
+      "p95Ms": 17.2,
+      "p99Ms": 21.6,
+      "maxMs": 29.2,
+      "over500Ms": 0,
+      "errorRatePct": 0.0,
+      "upstream": {
+        "dw1": 2466,
+        "dw2": 2467,
+        "dw3": 2465
+      }
+    }
+  ],
+  "proxyView": {
+    "endOfBaseline": [
+      {
+        "name": "dw1",
+        "healthy": true,
+        "circuit": "closed",
+        "circuitOpenedTimes": 0,
+        "requests": 40253,
+        "failures": 0
+      },
+      {
+        "name": "dw2",
+        "healthy": true,
+        "circuit": "closed",
+        "circuitOpenedTimes": 9,
+        "requests": 23005,
+        "failures": 23
+      },
+      {
+        "name": "dw3",
+        "healthy": true,
+        "circuit": "closed",
+        "circuitOpenedTimes": 0,
+        "requests": 40252,
+        "failures": 0
+      }
+    ],
+    "endOfFault": [
+      {
+        "name": "dw1",
+        "healthy": true,
+        "circuit": "closed",
+        "circuitOpenedTimes": 0,
+        "requests": 55669,
+        "failures": 0
+      },
+      {
+        "name": "dw2",
+        "healthy": false,
+        "circuit": "half_open",
+        "circuitOpenedTimes": 12,
+        "requests": 23219,
+        "failures": 34
+      },
+      {
+        "name": "dw3",
+        "healthy": true,
+        "circuit": "closed",
+        "circuitOpenedTimes": 0,
+        "requests": 55669,
+        "failures": 0
+      }
+    ],
+    "end": [
+      {
+        "name": "dw1",
+        "healthy": true,
+        "circuit": "closed",
+        "circuitOpenedTimes": 0,
+        "requests": 65648,
+        "failures": 0
+      },
+      {
+        "name": "dw2",
+        "healthy": true,
+        "circuit": "closed",
+        "circuitOpenedTimes": 12,
+        "requests": 32010,
+        "failures": 34
+      },
+      {
+        "name": "dw3",
+        "healthy": true,
+        "circuit": "closed",
+        "circuitOpenedTimes": 0,
+        "requests": 65647,
+        "failures": 0
+      }
+    ]
+  }
+}
