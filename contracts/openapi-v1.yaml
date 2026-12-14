@@ -1,0 +1,324 @@
+openapi: 3.1.0
+info:
+  title: PAD Data Warehouse API
+  version: 1.0.0
+  description: |
+    Contract of the data-warehouse (DW) nodes. The reverse proxy exposes the same
+    /v1 paths unchanged and adds only response headers (X-Cache, X-Upstream-Node,
+    X-Upstream-Attempts) and its own error codes (OVERLOADED, NO_HEALTHY_UPSTREAM,
+    BAD_GATEWAY, UPSTREAM_TIMEOUT).
+
+    Versioning: the major version is in the path (/v1). Adding optional fields,
+    endpoints or error codes is compatible and stays in v1 (minor version bump of
+    this document). Removing or renaming a field, changing a type or the meaning of
+    a status code is incompatible and requires /v2. Clients must ignore unknown
+    fields (tolerant reader); the server ignores unknown input fields.
+
+    Format: JSON by default; XML when the client sends Accept: application/xml or
+    ?format=xml. Request bodies may be JSON or XML (Content-Type).
+servers:
+  - url: http://localhost:8080
+    description: reverse proxy (docker compose)
+tags:
+  - name: employees
+  - name: updates
+  - name: health
+
+components:
+  parameters:
+    CorrelationId:
+      name: X-Correlation-ID
+      in: header
+      required: false
+      description: Propagated to every component and returned in the response. Generated when missing or malformed.
+      schema: {type: string, pattern: "^[A-Za-z0-9._:\\-]{1,128}$"}
+    Format:
+      name: format
+      in: query
+      required: false
+      description: Overrides the Accept header.
+      schema: {type: string, enum: [json, xml]}
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: |
+        Chosen by the client, unique per logical change (e.g. a UUID). Repeating the request
+        with the same key and the same body returns the first result and does not apply the
+        change again (Idempotent-Replayed: true). The same key with another body -> 409.
+      schema: {type: string, minLength: 1, maxLength: 128}
+
+  headers:
+    CorrelationId:
+      description: The correlation ID of the request.
+      schema: {type: string}
+
+  schemas:
+    EmployeeInput:
+      type: object
+      xml: {name: employee}
+      required: [id, firstName, lastName, department, position, salary]
+      properties:
+        id: {type: integer, minimum: 1}
+        firstName: {type: string, minLength: 1, maxLength: 200}
+        lastName: {type: string, minLength: 1, maxLength: 200}
+        department: {type: string, minLength: 1, maxLength: 200}
+        position: {type: string, minLength: 1, maxLength: 200}
+        salary: {type: number, minimum: 0, description: rounded to 2 decimals}
+        email: {type: [string, "null"], maxLength: 200}
+    Employee:
+      allOf:
+        - $ref: "#/components/schemas/EmployeeInput"
+        - type: object
+          required: [version, updatedAt, email]
+          properties:
+            version: {type: integer, minimum: 1, description: incremented on every effective change}
+            updatedAt: {type: string, format: date-time}
+    EmployeePage:
+      type: object
+      xml: {name: employees}
+      required: [items, offset, limit, total]
+      properties:
+        items:
+          type: array
+          items: {$ref: "#/components/schemas/Employee"}
+        offset: {type: integer, minimum: 0}
+        limit: {type: integer, minimum: 1, maximum: 100}
+        total: {type: integer, minimum: 0}
+    UpdateRequest:
+      type: object
+      xml: {name: update}
+      required: [id, changes]
+      properties:
+        id: {type: integer, minimum: 1}
+        changes:
+          type: object
+          minProperties: 1
+          additionalProperties: false
+          properties:
+            firstName: {type: string}
+            lastName: {type: string}
+            department: {type: string}
+            position: {type: string}
+            salary: {type: number, minimum: 0}
+            email: {type: [string, "null"]}
+    UpdateResult:
+      type: object
+      xml: {name: update}
+      required: [event, employee]
+      properties:
+        event: {$ref: "./schemas/message-envelope-v1.schema.json"}
+        employee: {$ref: "#/components/schemas/Employee"}
+    UpdatesPage:
+      type: object
+      xml: {name: updates}
+      required: [items, nextSince]
+      properties:
+        items:
+          type: array
+          items: {$ref: "./schemas/message-envelope-v1.schema.json"}
+        nextSince: {type: integer, minimum: 0, description: pass it as since in the next poll}
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status: {type: string, enum: [live, ready, dependency_unavailable]}
+        node: {type: string}
+    Error:
+      $ref: "./schemas/error-v1.schema.json"
+
+  responses:
+    Error:
+      description: Error contract (see contracts/schemas/error-v1.schema.json)
+      headers:
+        X-Correlation-ID: {$ref: "#/components/headers/CorrelationId"}
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+        application/xml:
+          schema: {$ref: "#/components/schemas/Error"}
+
+paths:
+  /v1/employees:
+    get:
+      tags: [employees]
+      operationId: listEmployees
+      summary: Page of employees ordered by id
+      parameters:
+        - {$ref: "#/components/parameters/CorrelationId"}
+        - {$ref: "#/components/parameters/Format"}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+      responses:
+        "200":
+          description: OK. Cacheable by the proxy (X-Cache HIT|MISS|BYPASS).
+          headers:
+            X-Correlation-ID: {$ref: "#/components/headers/CorrelationId"}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/EmployeePage"}
+            application/xml:
+              schema: {$ref: "#/components/schemas/EmployeePage"}
+        "400": {$ref: "#/components/responses/Error"}
+        "406": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+        "504": {$ref: "#/components/responses/Error"}
+
+  /v1/employee:
+    get:
+      tags: [employees]
+      operationId: getEmployee
+      summary: One employee by id
+      parameters:
+        - {$ref: "#/components/parameters/CorrelationId"}
+        - {$ref: "#/components/parameters/Format"}
+        - {name: id, in: query, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        "200":
+          description: OK. Cacheable by the proxy.
+          headers:
+            X-Correlation-ID: {$ref: "#/components/headers/CorrelationId"}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Employee"}
+            application/xml:
+              schema: {$ref: "#/components/schemas/Employee"}
+        "400": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "406": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+        "504": {$ref: "#/components/responses/Error"}
+    put:
+      tags: [employees]
+      operationId: putEmployee
+      summary: Create or replace an employee (used by the storage nodes)
+      description: |
+        Idempotent: repeating the same body leaves the same state and the same version
+        (X-Write-Outcome: unchanged). A successful PUT invalidates the proxy cache.
+      parameters:
+        - {$ref: "#/components/parameters/CorrelationId"}
+        - {$ref: "#/components/parameters/Format"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/EmployeeInput"}
+          application/xml:
+            schema: {$ref: "#/components/schemas/EmployeeInput"}
+      responses:
+        "201":
+          description: Created
+          headers:
+            Location: {schema: {type: string}}
+            X-Write-Outcome: {schema: {type: string, enum: [created]}}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Employee"}
+            application/xml:
+              schema: {$ref: "#/components/schemas/Employee"}
+        "200":
+          description: Replaced or unchanged
+          headers:
+            X-Write-Outcome: {schema: {type: string, enum: [updated, unchanged]}}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Employee"}
+            application/xml:
+              schema: {$ref: "#/components/schemas/Employee"}
+        "400": {$ref: "#/components/responses/Error"}
+        "406": {$ref: "#/components/responses/Error"}
+        "413": {$ref: "#/components/responses/Error"}
+        "415": {$ref: "#/components/responses/Error"}
+        "422": {$ref: "#/components/responses/Error"}
+        "502": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+        "504": {$ref: "#/components/responses/Error"}
+
+  /v1/updates/employees:
+    post:
+      tags: [updates]
+      operationId: postEmployeeUpdate
+      summary: Submit a change of an employee (POST method from the task)
+      parameters:
+        - {$ref: "#/components/parameters/CorrelationId"}
+        - {$ref: "#/components/parameters/Format"}
+        - {$ref: "#/components/parameters/IdempotencyKey"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/UpdateRequest"}
+          application/xml:
+            schema: {$ref: "#/components/schemas/UpdateRequest"}
+      responses:
+        "201":
+          description: Applied now (Idempotent-Replayed false) or earlier with the same key (true)
+          headers:
+            Idempotent-Replayed: {schema: {type: string, enum: ["true", "false"]}}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/UpdateResult"}
+            application/xml:
+              schema: {$ref: "#/components/schemas/UpdateResult"}
+        "400": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "406": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "415": {$ref: "#/components/responses/Error"}
+        "422": {$ref: "#/components/responses/Error"}
+        "502": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+        "504":
+          description: The proxy deadline expired; the outcome is unknown. Repeat with the same Idempotency-Key.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Error"}
+    get:
+      tags: [updates]
+      operationId: listEmployeeUpdates
+      summary: Pull the changes after a cursor (pull method for the source nodes)
+      parameters:
+        - {$ref: "#/components/parameters/CorrelationId"}
+        - {$ref: "#/components/parameters/Format"}
+        - {name: since, in: query, schema: {type: integer, minimum: 0, default: 0}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 500, default: 100}}
+      responses:
+        "200":
+          description: Messages with seq > since, ordered by seq. Never cached by the proxy.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/UpdatesPage"}
+            application/xml:
+              schema: {$ref: "#/components/schemas/UpdatesPage"}
+        "400": {$ref: "#/components/responses/Error"}
+        "406": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+        "504": {$ref: "#/components/responses/Error"}
+
+  /health/live:
+    get:
+      tags: [health]
+      operationId: live
+      summary: The process answers (no dependency is checked)
+      responses:
+        "200":
+          description: live
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Health"}
+  /health/ready:
+    get:
+      tags: [health]
+      operationId: ready
+      summary: Ready for traffic (storage reachable, SELECT 1 within 1 s)
+      responses:
+        "200":
+          description: ready
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Health"}
+        "503":
+          description: dependency temporarily unavailable
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Health"}

@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AdrianLexchain/pad-web-proxy-cloud/contracts/schemas/error-v1.schema.json",
+  "title": "Error (v1)",
+  "description": "Every 4xx/5xx answer of the DW nodes and of the proxy carries this body. 'retryable' tells the client whether repeating the same request can succeed.",
+  "type": "object",
+  "required": ["error"],
+  "properties": {
+    "error": {
+      "type": "object",
+      "required": ["code", "message", "correlationId", "retryable"],
+      "properties": {
+        "code": {
+          "type": "string",
+          "description": "Stable machine-readable code. New codes may be added in v1; clients must treat unknown codes by HTTP status.",
+          "examples": ["INVALID_REQUEST", "NOT_FOUND", "METHOD_NOT_ALLOWED", "NOT_ACCEPTABLE", "IDEMPOTENCY_CONFLICT",
+                       "PAYLOAD_TOO_LARGE", "UNSUPPORTED_MEDIA_TYPE", "VALIDATION_FAILED", "OVERLOADED",
+                       "DEPENDENCY_UNAVAILABLE", "NO_HEALTHY_UPSTREAM", "BAD_GATEWAY", "UPSTREAM_TIMEOUT"]
+        },
+        "message": {"type": "string"},
+        "correlationId": {"type": "string", "minLength": 1, "maxLength": 128},
+        "retryable": {"type": "boolean"},
+        "details": {"type": "array", "items": {"type": "string"}}
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": false
+}

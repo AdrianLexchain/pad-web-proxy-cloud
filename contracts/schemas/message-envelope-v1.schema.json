@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AdrianLexchain/pad-web-proxy-cloud/contracts/schemas/message-envelope-v1.schema.json",
+  "title": "EmployeeUpdated message (schemaVersion 1)",
+  "description": "A change applied through POST /v1/updates/employees. Source nodes read these messages with GET /v1/updates/employees?since=N (pull). seq is the cursor; messageId is stable, so a consumer can deduplicate.",
+  "type": "object",
+  "required": ["messageId", "correlationId", "messageType", "schemaVersion", "occurredAt", "payload"],
+  "properties": {
+    "messageId": {"type": "string", "format": "uuid"},
+    "correlationId": {"type": "string", "minLength": 1, "maxLength": 128},
+    "messageType": {"const": "EmployeeUpdated"},
+    "schemaVersion": {"const": 1},
+    "occurredAt": {"type": "string", "format": "date-time", "description": "UTC, ISO-8601, ends with Z"},
+    "payload": {
+      "type": "object",
+      "required": ["seq", "employeeId", "changes", "version"],
+      "properties": {
+        "seq": {"type": "integer", "minimum": 1},
+        "employeeId": {"type": "integer", "minimum": 1},
+        "changes": {
+          "type": "object",
+          "minProperties": 1,
+          "properties": {
+            "firstName": {"type": "string"},
+            "lastName": {"type": "string"},
+            "department": {"type": "string"},
+            "position": {"type": "string"},
+            "salary": {"type": "number", "minimum": 0},
+            "email": {"type": ["string", "null"]}
+          },
+          "additionalProperties": false
+        },
+        "version": {"type": "integer", "minimum": 1}
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": true
+}
