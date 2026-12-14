@@ -67,6 +67,7 @@ PAD_PROXY_URL=http://localhost:8080 pytest -m integration            # stiva doc
 | Reproducere | [`docs/reproduce.md`](docs/reproduce.md) |
 | Garanții și limite | [`docs/guarantees-and-limits.md`](docs/guarantees-and-limits.md) |
 | Contracte și versionare | [`contracts/README.md`](contracts/README.md) |
+| Proiectul #3: cloud (arhitectură, Terraform, CI/CD, procedura de desfășurare) | [`docs/cloud/README.md`](docs/cloud/README.md), [`docs/adr/ADR-003-cloud-digitalocean-terraform.md`](docs/adr/ADR-003-cloud-digitalocean-terraform.md) |
 
 ## Configurare
 
@@ -81,5 +82,11 @@ proxy/       reverse proxy: app.py, balancer.py, circuit_breaker.py, cache.py, r
 contracts/   OpenAPI v1 + scheme JSON
 scripts/     seed, încărcare (p50/p95/p99), scenariul de eșec, consumator pull
 tests/       unit, contract, infra, integration
-docs/        arhitectură, ADR, scenariul de eșec, reproducere, garanții
+docs/        arhitectură, ADR, scenariul de eșec, reproducere, garanții, cloud
+deploy/      Terraform (DigitalOcean), cloud-init, actualizare rolling
+.github/     CI (teste, Terraform, stiva Docker) și CD (GHCR + Terraform + rolling update)
 ```
+
+## Proiectul #3 pe scurt
+
+Infrastructura pentru DigitalOcean este descrisă integral ca cod în `deploy/terraform` (VPC, 4 droplet-uri cu containere, PostgreSQL și Valkey gestionate, firewall-uri) și verificată în CI, dar **nu a fost provizionată** (nu a fost folosit un cont cloud). Workflow-ul `CD` rulează numai după un `CI` reușit și rămâne dezactivat până la configurarea secretelor. Detalii și comenzile de desfășurare: [`docs/cloud/README.md`](docs/cloud/README.md).
