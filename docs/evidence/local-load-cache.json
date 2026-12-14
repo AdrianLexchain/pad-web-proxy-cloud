@@ -1,0 +1,22 @@
+{
+  "requests": 325582,
+  "throughputRps": 16279.4,
+  "errorRatePct": 0.0,
+  "p50Ms": 1.2,
+  "p95Ms": 1.4,
+  "p99Ms": 1.7,
+  "maxMs": 24.8,
+  "status": {
+    "200": 325582
+  },
+  "upstream": {
+    "-": 325338,
+    "dw1": 82,
+    "dw2": 81,
+    "dw3": 81
+  },
+  "cache": {
+    "HIT": 325338,
+    "MISS": 244
+  }
+}

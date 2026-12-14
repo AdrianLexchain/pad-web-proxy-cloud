@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="640" viewBox="0 0 960 640" font-family="Helvetica, Arial, sans-serif" font-size="13">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#333"/>
+    </marker>
+    <style>
+      .box{fill:#fff;stroke:#333;stroke-width:1.5}
+      .proxy{fill:#eef4fb;stroke:#2b5d8a;stroke-width:1.8}
+      .dw{fill:#f2f8ef;stroke:#3d7a2c;stroke-width:1.5}
+      .store{fill:#fbf4e8;stroke:#9a6a1c;stroke-width:1.5}
+      .title{font-weight:bold;font-size:14px}
+      .small{font-size:12px;fill:#333}
+      .line{stroke:#333;stroke-width:1.4;fill:none}
+      .dash{stroke:#666;stroke-width:1.2;fill:none;stroke-dasharray:5 4}
+      .label{font-size:11.5px;fill:#222}
+    </style>
+  </defs>
+
+  <!-- clients -->
+  <rect class="box" x="60" y="20" width="230" height="62" rx="6"/>
+  <text class="title" x="175" y="45" text-anchor="middle">Noduri de stocare</text>
+  <text class="small" x="175" y="66" text-anchor="middle">PUT /v1/employee (scripts/seed.py)</text>
+
+  <rect class="box" x="365" y="20" width="230" height="62" rx="6"/>
+  <text class="title" x="480" y="45" text-anchor="middle">Clienți</text>
+  <text class="small" x="480" y="66" text-anchor="middle">GET JSON / XML, POST modificări</text>
+
+  <rect class="box" x="670" y="20" width="230" height="62" rx="6"/>
+  <text class="title" x="785" y="45" text-anchor="middle">Noduri sursă (pull)</text>
+  <text class="small" x="785" y="66" text-anchor="middle">GET /v1/updates/employees?since=N</text>
+
+  <path class="line" d="M175,82 L420,132" marker-end="url(#arrow)"/>
+  <path class="line" d="M480,82 L480,132" marker-end="url(#arrow)"/>
+  <path class="line" d="M785,82 L540,132" marker-end="url(#arrow)"/>
+  <text class="label" x="20" y="122">HTTP/1.1 keep-alive, X-Correlation-ID</text>
+
+  <!-- proxy -->
+  <rect class="proxy" x="170" y="135" width="500" height="160" rx="8"/>
+  <text class="title" x="420" y="158" text-anchor="middle">Reverse proxy (Python, aiohttp) :8080</text>
+  <text class="small" x="190" y="184">1. correlationId (preluat sau generat), loguri JSON</text>
+  <text class="small" x="190" y="203">2. cache GET: cheie = generație + format + cale + query, TTL 30 s</text>
+  <text class="small" x="190" y="222">3. limitare concurență (MAX_INFLIGHT, altfel 503 OVERLOADED)</text>
+  <text class="small" x="190" y="241">4. round-robin peste nodurile sănătoase + circuit breaker per nod</text>
+  <text class="small" x="190" y="260">5. timeout 1 s / încercare, deadline 3 s; retry doar GET (backoff + jitter)</text>
+  <text class="small" x="190" y="279">6. pool de conexiuni persistente spre DW (smart proxy), jurnal scrieri</text>
+
+  <!-- redis -->
+  <rect class="store" x="730" y="170" width="190" height="90" rx="8"/>
+  <text class="title" x="825" y="195" text-anchor="middle">Redis</text>
+  <text class="small" x="825" y="216" text-anchor="middle">răspunsuri cache (TTL)</text>
+  <text class="small" x="825" y="233" text-anchor="middle">contor de generație</text>
+  <text class="small" x="825" y="250" text-anchor="middle">jurnal smart proxy</text>
+  <path class="line" d="M670,215 L728,215" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+
+  <!-- DW nodes -->
+  <path class="line" d="M300,295 L165,372" marker-end="url(#arrow)"/>
+  <path class="line" d="M420,295 L420,372" marker-end="url(#arrow)"/>
+  <path class="line" d="M540,295 L675,372" marker-end="url(#arrow)"/>
+  <path class="dash" d="M200,295 Q120,320 100,372"/>
+  <text class="label" x="20" y="330">health /health/ready la 2 s</text>
+
+  <g>
+    <rect class="dw" x="60" y="375" width="210" height="110" rx="8"/>
+    <text class="title" x="165" y="398" text-anchor="middle">DW node dw1 :8000</text>
+    <text class="small" x="165" y="420" text-anchor="middle">ThreadingHTTPServer</text>
+    <text class="small" x="165" y="438" text-anchor="middle">un fir per conexiune/cerere</text>
+    <text class="small" x="165" y="456" text-anchor="middle">Controller -> Repository</text>
+    <text class="small" x="165" y="474" text-anchor="middle">JSON / XML</text>
+  </g>
+  <g>
+    <rect class="dw" x="315" y="375" width="210" height="110" rx="8"/>
+    <text class="title" x="420" y="398" text-anchor="middle">DW node dw2 :8000</text>
+    <text class="small" x="420" y="420" text-anchor="middle">identic cu dw1</text>
+    <text class="small" x="420" y="438" text-anchor="middle">fără stare locală</text>
+    <text class="small" x="420" y="456" text-anchor="middle">/admin/fault (doar laborator)</text>
+  </g>
+  <g>
+    <rect class="dw" x="570" y="375" width="210" height="110" rx="8"/>
+    <text class="title" x="675" y="398" text-anchor="middle">DW node dw3 :8000</text>
+    <text class="small" x="675" y="420" text-anchor="middle">identic cu dw1</text>
+    <text class="small" x="675" y="438" text-anchor="middle">fără stare locală</text>
+  </g>
+
+  <!-- postgres -->
+  <path class="line" d="M165,485 L360,548" marker-end="url(#arrow)"/>
+  <path class="line" d="M420,485 L420,548" marker-end="url(#arrow)"/>
+  <path class="line" d="M675,485 L480,548" marker-end="url(#arrow)"/>
+  <text class="label" x="600" y="545">pool psycopg, statement_timeout 2 s</text>
+  <rect class="store" x="290" y="550" width="260" height="75" rx="8"/>
+  <text class="title" x="420" y="574" text-anchor="middle">PostgreSQL 16 (partajat)</text>
+  <text class="small" x="420" y="594" text-anchor="middle">employees, employee_updates</text>
+  <text class="small" x="420" y="611" text-anchor="middle">Idempotency-Key UNIQUE</text>
+</svg>

@@ -1,0 +1,20 @@
+{
+  "requests": 94255,
+  "throughputRps": 4712.8,
+  "errorRatePct": 0.0,
+  "p50Ms": 4.1,
+  "p95Ms": 5.2,
+  "p99Ms": 7.3,
+  "maxMs": 22.8,
+  "status": {
+    "200": 94255
+  },
+  "upstream": {
+    "dw1": 31418,
+    "dw2": 31419,
+    "dw3": 31418
+  },
+  "cache": {
+    "BYPASS": 94255
+  }
+}

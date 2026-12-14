@@ -1,0 +1,339 @@
+{
+  "settings": {
+    "proxy": "http://127.0.0.1:18080",
+    "node_admin": "http://localhost:8082",
+    "mode": "slow",
+    "delay_ms": 3000,
+    "inject_cmd": "kill <PID of dw2>",
+    "recover_cmd": "start dw2 again (python -m warehouse, same env)",
+    "baseline": 10.0,
+    "fault": 20.0,
+    "recovery": 15.0,
+    "concurrency": 20,
+    "max_id": 200,
+    "with_cache": false
+  },
+  "timeline": [
+    {
+      "phase": "baseline",
+      "atS": 0.0
+    },
+    {
+      "phase": "fault",
+      "atS": 10.01
+    },
+    {
+      "phase": "recovery",
+      "atS": 30.03
+    }
+  ],
+  "phases": {
+    "baseline": {
+      "requests": 46906,
+      "throughputRps": 4690.8,
+      "errorRatePct": 0.0,
+      "p50Ms": 4.1,
+      "p95Ms": 5.1,
+      "p99Ms": 6.3,
+      "maxMs": 52.6,
+      "over500Ms": 0,
+      "status": {
+        "200": 46906
+      },
+      "upstream": {
+        "dw1": 15636,
+        "dw2": 15635,
+        "dw3": 15635
+      },
+      "cache": {
+        "BYPASS": 46906
+      }
+    },
+    "fault": {
+      "requests": 97705,
+      "throughputRps": 4885.7,
+      "errorRatePct": 0.0,
+      "p50Ms": 4.0,
+      "p95Ms": 4.8,
+      "p99Ms": 5.6,
+      "maxMs": 87.5,
+      "over500Ms": 0,
+      "status": {
+        "200": 97705
+      },
+      "upstream": {
+        "dw1": 48471,
+        "dw2": 762,
+        "dw3": 48472
+      },
+      "cache": {
+        "BYPASS": 97705
+      }
+    },
+    "recovery": {
+      "requests": 70686,
+      "throughputRps": 4712.4,
+      "errorRatePct": 0.0,
+      "p50Ms": 4.1,
+      "p95Ms": 5.1,
+      "p99Ms": 6.0,
+      "maxMs": 26.2,
+      "over500Ms": 0,
+      "status": {
+        "200": 70686
+      },
+      "upstream": {
+        "dw1": 25208,
+        "dw2": 20270,
+        "dw3": 25208
+      },
+      "cache": {
+        "BYPASS": 70686
+      }
+    },
+    "recovered_tail": {
+      "requests": 35105,
+      "throughputRps": 4680.7,
+      "errorRatePct": 0.0,
+      "p50Ms": 4.2,
+      "p95Ms": 5.1,
+      "p99Ms": 6.0,
+      "maxMs": 20.0,
+      "over500Ms": 0,
+      "status": {
+        "200": 35105
+      },
+      "upstream": {
+        "dw1": 11701,
+        "dw2": 11702,
+        "dw3": 11702
+      },
+      "cache": {
+        "BYPASS": 35105
+      }
+    }
+  },
+  "windows": [
+    {
+      "fromS": 0.0,
+      "toS": 5.0,
+      "requests": 23666,
+      "p50Ms": 4.1,
+      "p95Ms": 5.0,
+      "p99Ms": 5.7,
+      "maxMs": 17.2,
+      "over500Ms": 0,
+      "errorRatePct": 0.0,
+      "upstream": {
+        "dw1": 7889,
+        "dw2": 7889,
+        "dw3": 7888
+      }
+    },
+    {
+      "fromS": 5.0,
+      "toS": 10.0,
+      "requests": 23240,
+      "p50Ms": 4.1,
+      "p95Ms": 5.1,
+      "p99Ms": 7.3,
+      "maxMs": 52.6,
+      "over500Ms": 0,
+      "errorRatePct": 0.0,
+      "upstream": {
+        "dw1": 7747,
+        "dw2": 7746,
+        "dw3": 7747
+      }
+    },
+    {
+      "fromS": 10.0,
+      "toS": 15.0,
+      "requests": 24437,
+      "p50Ms": 4.0,
+      "p95Ms": 4.8,
+      "p99Ms": 5.6,
+      "maxMs": 87.5,
+      "over500Ms": 0,
+      "errorRatePct": 0.0,
+      "upstream": {
+        "dw1": 11837,
+        "dw2": 762,
+        "dw3": 11838
+      }
+    },
+    {
+      "fromS": 15.0,
+      "toS": 20.0,
+      "requests": 24325,
+      "p50Ms": 4.0,
+      "p95Ms": 4.9,
+      "p99Ms": 5.6,
+      "maxMs": 21.2,
+      "over500Ms": 0,
+      "errorRatePct": 0.0,
+      "upstream": {
+        "dw1": 12163,
+        "dw3": 12162
+      }
+    },
+    {
+      "fromS": 20.0,
+      "toS": 25.0,
+      "requests": 24514,
+      "p50Ms": 4.0,
+      "p95Ms": 4.8,
+      "p99Ms": 5.4,
+      "maxMs": 11.6,
+      "over500Ms": 0,
+      "errorRatePct": 0.0,
+      "upstream": {
+        "dw1": 12257,
+        "dw3": 12257
+      }
+    },
+    {
+      "fromS": 25.0,
+      "toS": 30.0,
+      "requests": 24429,
+      "p50Ms": 4.0,
+      "p95Ms": 4.8,
+      "p99Ms": 5.7,
+      "maxMs": 11.6,
+      "over500Ms": 0,
+      "errorRatePct": 0.0,
+      "upstream": {
+        "dw1": 12214,
+        "dw3": 12215
+      }
+    },
+    {
+      "fromS": 30.0,
+      "toS": 35.0,
+      "requests": 23702,
+      "p50Ms": 4.1,
+      "p95Ms": 5.1,
+      "p99Ms": 6.1,
+      "maxMs": 26.2,
+      "over500Ms": 0,
+      "errorRatePct": 0.0,
+      "upstream": {
+        "dw1": 9547,
+        "dw2": 4609,
+        "dw3": 9546
+      }
+    },
+    {
+      "fromS": 35.0,
+      "toS": 40.0,
+      "requests": 23564,
+      "p50Ms": 4.1,
+      "p95Ms": 5.0,
+      "p99Ms": 6.0,
+      "maxMs": 20.0,
+      "over500Ms": 0,
+      "errorRatePct": 0.0,
+      "upstream": {
+        "dw1": 7855,
+        "dw2": 7854,
+        "dw3": 7855
+      }
+    },
+    {
+      "fromS": 40.0,
+      "toS": 45.0,
+      "requests": 23420,
+      "p50Ms": 4.2,
+      "p95Ms": 5.1,
+      "p99Ms": 5.8,
+      "maxMs": 16.7,
+      "over500Ms": 0,
+      "errorRatePct": 0.0,
+      "upstream": {
+        "dw1": 7806,
+        "dw2": 7807,
+        "dw3": 7807
+      }
+    }
+  ],
+  "proxyView": {
+    "endOfBaseline": [
+      {
+        "name": "dw1",
+        "healthy": true,
+        "circuit": "closed",
+        "circuitOpenedTimes": 0,
+        "requests": 15652,
+        "failures": 0
+      },
+      {
+        "name": "dw2",
+        "healthy": true,
+        "circuit": "closed",
+        "circuitOpenedTimes": 0,
+        "requests": 15651,
+        "failures": 0
+      },
+      {
+        "name": "dw3",
+        "healthy": true,
+        "circuit": "closed",
+        "circuitOpenedTimes": 0,
+        "requests": 15651,
+        "failures": 0
+      }
+    ],
+    "endOfFault": [
+      {
+        "name": "dw1",
+        "healthy": true,
+        "circuit": "closed",
+        "circuitOpenedTimes": 0,
+        "requests": 64173,
+        "failures": 0
+      },
+      {
+        "name": "dw2",
+        "healthy": false,
+        "circuit": "half_open",
+        "circuitOpenedTimes": 4,
+        "requests": 16409,
+        "failures": 12
+      },
+      {
+        "name": "dw3",
+        "healthy": true,
+        "circuit": "closed",
+        "circuitOpenedTimes": 0,
+        "requests": 64173,
+        "failures": 0
+      }
+    ],
+    "end": [
+      {
+        "name": "dw1",
+        "healthy": true,
+        "circuit": "closed",
+        "circuitOpenedTimes": 0,
+        "requests": 89315,
+        "failures": 0
+      },
+      {
+        "name": "dw2",
+        "healthy": true,
+        "circuit": "closed",
+        "circuitOpenedTimes": 4,
+        "requests": 36679,
+        "failures": 12
+      },
+      {
+        "name": "dw3",
+        "healthy": true,
+        "circuit": "closed",
+        "circuitOpenedTimes": 0,
+        "requests": 89315,
+        "failures": 0
+      }
+    ]
+  }
+}
