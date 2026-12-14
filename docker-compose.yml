@@ -7,7 +7,6 @@ x-warehouse: &warehouse
   build:
     context: .
     dockerfile: warehouse/Dockerfile
-  image: pad-warehouse:local
   restart: unless-stopped
   depends_on:
     postgres:
@@ -70,7 +69,6 @@ services:
     build:
       context: .
       dockerfile: proxy/Dockerfile
-    image: pad-proxy:local
     restart: unless-stopped
     environment:
       UPSTREAMS: http://dw1:8000,http://dw2:8000,http://dw3:8000
