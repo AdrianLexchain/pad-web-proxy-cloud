@@ -1,0 +1,6 @@
+-r requirements-warehouse.txt
+-r requirements-proxy.txt
+pytest==9.2.0
+PyYAML==6.0.4
+jsonschema==4.26.0
+ruff==0.17.7

@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+.pytest_cache/
+.ruff_cache/
+results/
+*.tfstate
+*.tfstate.*
+.terraform/
+.terraform.lock.hcl.bak
+terraform.tfvars
+*.log
+.DS_Store

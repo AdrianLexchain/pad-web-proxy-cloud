@@ -1,0 +1,21 @@
+[project]
+name = "pad-web-proxy-cloud"
+version = "1.0.0"
+description = "PAD lab 2-3: concurrent data-warehouse nodes behind a caching, load-balancing reverse proxy"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-ra -m 'not integration'"
+markers = [
+    "integration: needs the docker compose stack (PAD_PROXY_URL)",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["B008"]
