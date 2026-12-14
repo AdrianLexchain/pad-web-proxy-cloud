@@ -1,0 +1,103 @@
+# Local stack: 3 DW nodes + PostgreSQL + Redis + reverse proxy.
+#   cp .env.example .env && docker compose up -d --build --wait
+#   proxy: http://localhost:8080   DW nodes (direct, lab only): http://127.0.0.1:8081..8083
+name: pad-web-proxy
+
+x-warehouse: &warehouse
+  build:
+    context: .
+    dockerfile: warehouse/Dockerfile
+  image: pad-warehouse:local
+  restart: unless-stopped
+  depends_on:
+    postgres:
+      condition: service_healthy
+
+x-warehouse-env: &warehouse-env
+  STORAGE_BACKEND: postgres
+  DATABASE_URL: postgresql://${POSTGRES_USER:-pad}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-warehouse}
+  FAULT_INJECTION_ENABLED: ${FAULT_INJECTION_ENABLED:-0}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-pad}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-warehouse}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  dw1:
+    <<: *warehouse
+    environment:
+      <<: *warehouse-env
+      DW_NODE_ID: dw1
+    ports: ["127.0.0.1:8081:8000"]
+
+  dw2:
+    <<: *warehouse
+    environment:
+      <<: *warehouse-env
+      DW_NODE_ID: dw2
+    ports: ["127.0.0.1:8082:8000"]
+
+  dw3:
+    <<: *warehouse
+    environment:
+      <<: *warehouse-env
+      DW_NODE_ID: dw3
+    ports: ["127.0.0.1:8083:8000"]
+
+  proxy:
+    build:
+      context: .
+      dockerfile: proxy/Dockerfile
+    image: pad-proxy:local
+    restart: unless-stopped
+    environment:
+      UPSTREAMS: http://dw1:8000,http://dw2:8000,http://dw3:8000
+      REDIS_URL: redis://redis:6379/0
+      CACHE_BACKEND: ${CACHE_BACKEND:-redis}
+      CACHE_TTL_SECONDS: ${CACHE_TTL_SECONDS:-30}
+      UPSTREAM_TIMEOUT_MS: ${UPSTREAM_TIMEOUT_MS:-1000}
+      REQUEST_DEADLINE_MS: ${REQUEST_DEADLINE_MS:-3000}
+      RETRY_MAX_ATTEMPTS: ${RETRY_MAX_ATTEMPTS:-3}
+      RETRY_BASE_DELAY_MS: ${RETRY_BASE_DELAY_MS:-50}
+      RETRY_MAX_DELAY_MS: ${RETRY_MAX_DELAY_MS:-400}
+      CB_FAILURE_THRESHOLD: ${CB_FAILURE_THRESHOLD:-3}
+      CB_RESET_TIMEOUT_MS: ${CB_RESET_TIMEOUT_MS:-5000}
+      HEALTH_INTERVAL_MS: ${HEALTH_INTERVAL_MS:-2000}
+      MAX_INFLIGHT: ${MAX_INFLIGHT:-200}
+      UPSTREAM_POOL_SIZE: ${UPSTREAM_POOL_SIZE:-100}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    ports: ["8080:8080"]
+    depends_on:
+      redis:
+        condition: service_healthy
+      dw1:
+        condition: service_healthy
+      dw2:
+        condition: service_healthy
+      dw3:
+        condition: service_healthy
+
+volumes:
+  pgdata:
