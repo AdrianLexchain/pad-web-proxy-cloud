@@ -58,7 +58,8 @@ async def scenario(args) -> dict:
 
     mark("fault")
     if args.inject_cmd:
-        subprocess.run(args.inject_cmd, shell=True, check=True)
+        # in a thread: a blocking call here would also stall the load generator
+        await asyncio.to_thread(subprocess.run, args.inject_cmd, shell=True, check=True)
     elif args.mode == "slow":
         await asyncio.to_thread(post_json, f"{args.node_admin}/admin/fault", {"delayMs": args.delay_ms})
     else:
@@ -68,7 +69,7 @@ async def scenario(args) -> dict:
 
     mark("recovery")
     if args.recover_cmd:
-        subprocess.run(args.recover_cmd, shell=True, check=True)
+        await asyncio.to_thread(subprocess.run, args.recover_cmd, shell=True, check=True)
     else:
         await asyncio.to_thread(post_json, f"{args.node_admin}/admin/fault", {"delayMs": 0, "errorRate": 0})
     await load

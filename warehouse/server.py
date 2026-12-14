@@ -44,6 +44,9 @@ class WarehouseHandler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"  # keep-alive, so the proxy can reuse connections
     server_version = "PAD-Warehouse/1.0"
     timeout = 30  # idle keep-alive connections are closed after 30 s
+    # Headers and body are two writes; with Nagle's algorithm and delayed ACKs
+    # the body would wait ~40 ms on Linux. TCP_NODELAY sends it at once.
+    disable_nagle_algorithm = True
     server: WarehouseServer
 
     def do_GET(self):
