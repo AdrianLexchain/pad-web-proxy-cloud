@@ -1,0 +1,7 @@
+# Copy to terraform.tfvars (ignored by git). The token is NOT here:
+#   export DIGITALOCEAN_TOKEN=dop_v1_...
+ssh_key_fingerprints = ["aa:bb:cc:dd:ee:ff:00:11:22:33:44:55:66:77:88:99"]
+admin_cidrs          = ["203.0.113.10/32"]
+region               = "fra1"
+dw_count             = 3
+image_tag            = "latest"

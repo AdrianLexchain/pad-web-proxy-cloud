@@ -1,0 +1,63 @@
+#cloud-config
+# Proxy: Docker + one container (python -m proxy), public port 80 -> 8080.
+package_update: true
+packages:
+  - docker.io
+  - curl
+
+write_files:
+  - path: /etc/pad/proxy.env
+    permissions: "0600"
+    encoding: b64
+    content: ${base64encode(join("\n", [
+      "UPSTREAMS=${upstreams}",
+      "CACHE_BACKEND=redis",
+      "REDIS_URL=${redis_url}",
+      "CACHE_TTL_SECONDS=${cache_ttl_seconds}",
+      "UPSTREAM_TIMEOUT_MS=1000",
+      "REQUEST_DEADLINE_MS=3000",
+      "RETRY_MAX_ATTEMPTS=3",
+      "CB_FAILURE_THRESHOLD=3",
+      "CB_RESET_TIMEOUT_MS=5000",
+      "HEALTH_INTERVAL_MS=2000",
+      "LOG_LEVEL=INFO",
+      "",
+    ]))}
+  - path: /etc/pad/cache-ca.crt
+    permissions: "0644"
+    encoding: b64
+    content: ${base64encode(cache_ca)}
+  - path: /etc/pad/image
+    permissions: "0644"
+    content: "${image}"
+%{ if registry_token != "" ~}
+  - path: /etc/pad/registry-user
+    permissions: "0600"
+    content: "${registry_username}"
+  - path: /etc/pad/registry-token
+    permissions: "0600"
+    encoding: b64
+    content: ${base64encode(registry_token)}
+%{ endif ~}
+  - path: /opt/pad/run.sh
+    permissions: "0755"
+    content: |
+      #!/bin/sh
+      # (Re)start the proxy container with the image named in /etc/pad/image.
+      set -eu
+      IMAGE=$(cat /etc/pad/image)
+      if [ -f /etc/pad/registry-token ]; then
+        docker login ghcr.io -u "$(cat /etc/pad/registry-user)" --password-stdin < /etc/pad/registry-token
+      fi
+      docker pull "$IMAGE"
+      docker rm -f pad-proxy 2>/dev/null || true
+      docker run -d --name pad-proxy --restart unless-stopped \
+        --env-file /etc/pad/proxy.env \
+        -v /etc/pad/cache-ca.crt:/etc/pad/cache-ca.crt:ro \
+        -p 80:8080 \
+        --log-driver json-file --log-opt max-size=10m --log-opt max-file=3 \
+        "$IMAGE"
+
+runcmd:
+  - systemctl enable --now docker
+  - /opt/pad/run.sh
