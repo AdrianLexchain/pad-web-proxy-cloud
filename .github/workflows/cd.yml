@@ -1,0 +1,139 @@
+name: CD
+
+# Continuous delivery to DigitalOcean. Runs only after the CI workflow has
+# passed on main (build and tests are the gate), or manually.
+# It is switched off until the repository is configured:
+#   variable CD_ENABLED=true
+#   secrets  DIGITALOCEAN_TOKEN, DEPLOY_SSH_KEY (private key),
+#            TF_SSH_KEY_FINGERPRINTS (JSON list, e.g. ["aa:bb:..."]),
+#            SPACES_ACCESS_KEY_ID, SPACES_SECRET_ACCESS_KEY, TF_STATE_BUCKET
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cd-production
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    name: Check that CI passed and CD is configured
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    outputs:
+      enabled: ${{ steps.check.outputs.enabled }}
+      sha: ${{ steps.check.outputs.sha }}
+    steps:
+      - id: check
+        env:
+          CD_ENABLED: ${{ vars.CD_ENABLED }}
+          HAS_DO_TOKEN: ${{ secrets.DIGITALOCEAN_TOKEN != '' }}
+          HAS_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY != '' }}
+          HAS_STATE: ${{ secrets.TF_STATE_BUCKET != '' }}
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          if [ "$CD_ENABLED" = "true" ] && [ "$HAS_DO_TOKEN" = "true" ] && [ "$HAS_SSH_KEY" = "true" ] && [ "$HAS_STATE" = "true" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+            echo "CD enabled for $SHA"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::CD is disabled: no cloud account is configured (CD_ENABLED variable and DIGITALOCEAN_TOKEN, DEPLOY_SSH_KEY, TF_STATE_BUCKET secrets). Nothing was built or deployed."
+          fi
+
+  images:
+    name: Build and push images to GHCR
+    needs: gate
+    if: needs.gate.outputs.enabled == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.gate.outputs.sha }}
+      - run: echo "IMAGE_REPO=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: warehouse/Dockerfile
+          push: true
+          tags: |
+            ${{ env.IMAGE_REPO }}/warehouse:${{ needs.gate.outputs.sha }}
+            ${{ env.IMAGE_REPO }}/warehouse:latest
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: proxy/Dockerfile
+          push: true
+          tags: |
+            ${{ env.IMAGE_REPO }}/proxy:${{ needs.gate.outputs.sha }}
+            ${{ env.IMAGE_REPO }}/proxy:latest
+
+  deploy:
+    name: Provision with Terraform and roll out
+    needs: [gate, images]
+    if: needs.gate.outputs.enabled == 'true'
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      DIGITALOCEAN_TOKEN: ${{ secrets.DIGITALOCEAN_TOKEN }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.SPACES_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.SPACES_SECRET_ACCESS_KEY }}
+      TF_VAR_ssh_key_fingerprints: ${{ secrets.TF_SSH_KEY_FINGERPRINTS }}
+      TF_VAR_image_tag: ${{ needs.gate.outputs.sha }}
+      TF_IN_AUTOMATION: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.gate.outputs.sha }}
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_wrapper: false
+      - name: Remote state in DigitalOcean Spaces
+        working-directory: deploy/terraform
+        run: |
+          cat > backend.tf <<'HCL'
+          terraform {
+            backend "s3" {
+              endpoints                   = { s3 = "https://fra1.digitaloceanspaces.com" }
+              key                         = "pad-web-proxy/terraform.tfstate"
+              region                      = "us-east-1"
+              skip_credentials_validation = true
+              skip_requesting_account_id  = true
+              skip_metadata_api_check     = true
+              skip_region_validation      = true
+              skip_s3_checksum            = true
+            }
+          }
+          HCL
+          terraform init -input=false -backend-config="bucket=${{ secrets.TF_STATE_BUCKET }}"
+      - name: terraform plan and apply
+        working-directory: deploy/terraform
+        run: |
+          terraform plan -input=false -out=tfplan
+          terraform apply -input=false tfplan
+      - name: Rolling update of the containers
+        run: |
+          install -m 700 -d ~/.ssh
+          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          deploy/scripts/rolling-update.sh "${{ needs.gate.outputs.sha }}"
+      - name: Smoke test through the public proxy
+        working-directory: deploy/terraform
+        run: |
+          URL=$(terraform output -raw proxy_url)
+          curl -fsS "$URL/health/ready"
+          curl -fsS "$URL/v1/employees?limit=1"

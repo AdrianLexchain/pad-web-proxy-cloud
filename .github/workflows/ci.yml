@@ -45,6 +45,35 @@ jobs:
       - run: ruff check .
       - run: pytest -v
 
+  terraform:
+    name: Terraform fmt, validate and cloud-init render check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_wrapper: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: terraform fmt
+        run: terraform fmt -check -recursive deploy/terraform
+      - name: terraform validate (no backend, no cloud account)
+        working-directory: deploy/terraform
+        run: |
+          terraform init -backend=false -input=false
+          terraform validate
+      - name: Render the cloud-init templates and parse them
+        working-directory: deploy/terraform/render-check
+        run: |
+          terraform init -input=false
+          terraform apply -auto-approve -input=false
+          terraform output -raw warehouse > warehouse.yaml
+          terraform output -raw proxy > proxy.yaml
+          pip install PyYAML==6.0.4
+          python ../../scripts/check_cloud_init.py warehouse.yaml proxy.yaml
+
   e2e:
     name: Docker compose stack, integration tests, failure scenario
     needs: test
